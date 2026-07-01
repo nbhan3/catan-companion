@@ -1,65 +1,58 @@
-import Image from "next/image";
+import Link from "next/link";
+import HeroHexField from "@/components/HeroHexField";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="flex flex-1 flex-col">
+      <section className="relative isolate flex min-h-[85vh] flex-col justify-center overflow-hidden">
+        <HeroHexField />
+        <div className="absolute inset-0 bg-gradient-to-t from-parchment via-parchment/40 to-transparent" />
+
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-24 sm:px-10">
+          <span className="font-data text-sm font-medium uppercase tracking-[0.3em] text-harbor">
+            Catan Companion
+          </span>
+          <h1 className="max-w-2xl font-display text-5xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl md:text-7xl">
+            Your live strategy co-pilot for every game of Catan.
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="max-w-xl text-lg leading-relaxed text-ink/80 sm:text-xl">
+            Build the board, drop in your players, and get optimizer-grade calls on the best
+            settlement spots, what to build next, where to send the robber, and which trades
+            actually help — updated live as the game unfolds.
           </p>
+          <div className="flex flex-wrap items-center gap-4 pt-4">
+            <Link
+              href="/board"
+              className="rounded-full bg-kiln px-8 py-4 font-body text-base font-semibold text-parchment shadow-lg shadow-kiln/20 transition hover:bg-kiln/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kiln"
+            >
+              Start a game
+            </Link>
+            <span className="font-data text-sm text-ink/60">No sign-up. State stays on your device.</span>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </section>
+
+      <section className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-20 sm:px-10 md:grid-cols-3">
+        {[
+          {
+            title: "Best opening spots",
+            body: "Every open corner ranked by pip count, resource diversity, and port access — with plain-language reasoning, not just a number.",
+          },
+          {
+            title: "In-game advisors",
+            body: "Turn-by-turn build, robber, and trade recommendations that react to the live board and every player's resources.",
+          },
+          {
+            title: "Type it or snap it",
+            body: "Log a turn in a sentence, or upload a photo of the physical board — Claude parses it into game state for you to confirm.",
+          },
+        ].map((card) => (
+          <div key={card.title} className="rounded-2xl border border-ink/10 bg-white/60 p-6">
+            <h2 className="font-display text-xl font-semibold text-kiln">{card.title}</h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink/75">{card.body}</p>
+          </div>
+        ))}
+      </section>
     </div>
   );
 }
