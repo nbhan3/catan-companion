@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ParsedBoardHex } from "@/lib/claude";
-import { useCatanStore } from "@/lib/store";
+import { DAILY_CLAUDE_CALL_LIMIT, useCatanStore } from "@/lib/store";
 import { HexType } from "@/lib/types";
 
 const RESOURCE_OPTIONS: (HexType | "unknown")[] = [
@@ -34,12 +34,18 @@ export default function ImageUploadPanel() {
   const setHexNumber = useCatanStore((s) => s.setHexNumber);
   const setRobber = useCatanStore((s) => s.setRobber);
   const logEvent = useCatanStore((s) => s.logEvent);
+  const tryRecordClaudeCall = useCatanStore((s) => s.tryRecordClaudeCall);
+  const callsRemaining = useCatanStore((s) => s.claudeCallsRemainingToday());
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<ParsedBoardHex[] | null>(null);
 
   async function handleFile(file: File) {
+    if (!tryRecordClaudeCall()) {
+      setError(`Daily limit of ${DAILY_CLAUDE_CALL_LIMIT} Claude calls reached — try again tomorrow.`);
+      return;
+    }
     setLoading(true);
     setError(null);
     setDraft(null);
@@ -87,16 +93,19 @@ export default function ImageUploadPanel() {
       <p className="font-data text-xs text-ink/50">
         Claude reads the tiles and drafts the board — review low-confidence tiles before applying.
       </p>
-      <input
-        type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void handleFile(file);
-        }}
-        disabled={loading}
-        className="font-data text-xs text-ink/70 file:mr-2 file:rounded-full file:border-0 file:bg-kiln file:px-3 file:py-1.5 file:font-data file:text-xs file:font-semibold file:text-parchment"
-      />
+      <div className="flex items-center gap-2">
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void handleFile(file);
+          }}
+          disabled={loading || callsRemaining <= 0}
+          className="font-data text-xs text-ink/70 file:mr-2 file:rounded-full file:border-0 file:bg-kiln file:px-3 file:py-1.5 file:font-data file:text-xs file:font-semibold file:text-parchment disabled:opacity-40"
+        />
+        <span className="font-data text-[10px] text-ink/40">{callsRemaining} left today</span>
+      </div>
       {loading && <p className="font-data text-xs text-ink/50">Reading board…</p>}
       {error && <p className="font-data text-xs text-kiln">{error}</p>}
 

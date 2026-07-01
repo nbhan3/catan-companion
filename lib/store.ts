@@ -13,6 +13,24 @@ import {
 
 const PLAYER_COLORS = ["#9C2B1E", "#2F6E77", "#F0B94A", "#4B7B3F"];
 
+// Client-side guardrail against runaway Claude spend — a real cap still
+// belongs in the Anthropic Console (Settings -> Limits), but this stops
+// someone from mashing the parse buttons hundreds of times in one session.
+export const DAILY_CLAUDE_CALL_LIMIT = 20;
+
+interface ClaudeUsage {
+  date: string; // YYYY-MM-DD, local
+  count: number;
+}
+
+function todayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function currentUsage(usage: ClaudeUsage): ClaudeUsage {
+  return usage.date === todayKey() ? usage : { date: todayKey(), count: 0 };
+}
+
 function createInitialState(): GameState {
   const board = generateStandardBoard();
   return {
@@ -32,6 +50,7 @@ function makeId(prefix: string): string {
 
 interface CatanStore {
   game: GameState;
+  claudeUsage: ClaudeUsage;
 
   setHexType: (hexId: string, type: HexType) => void;
   setHexNumber: (hexId: string, numberToken: number | null) => void;
@@ -52,6 +71,12 @@ interface CatanStore {
   logEvent: (event: Omit<TurnEvent, "id" | "timestamp">) => void;
   clearLog: () => void;
 
+  // Returns true and records the call if under today's cap, false (and
+  // records nothing) if the cap is already hit. Call this immediately
+  // before every Claude API request.
+  tryRecordClaudeCall: () => boolean;
+  claudeCallsRemainingToday: () => number;
+
   resetBoard: () => void;
   resetGame: () => void;
 }
@@ -60,6 +85,7 @@ export const useCatanStore = create<CatanStore>()(
   persist(
     (set, get) => ({
       game: createInitialState(),
+      claudeUsage: { date: todayKey(), count: 0 },
 
       setHexType: (hexId, type) =>
         set((state) => ({
@@ -237,6 +263,21 @@ export const useCatanStore = create<CatanStore>()(
         })),
 
       clearLog: () => set((state) => ({ game: { ...state.game, turnLog: [] } })),
+
+      tryRecordClaudeCall: () => {
+        const usage = currentUsage(get().claudeUsage);
+        if (usage.count >= DAILY_CLAUDE_CALL_LIMIT) {
+          set({ claudeUsage: usage });
+          return false;
+        }
+        set({ claudeUsage: { date: usage.date, count: usage.count + 1 } });
+        return true;
+      },
+
+      claudeCallsRemainingToday: () => {
+        const usage = currentUsage(get().claudeUsage);
+        return Math.max(0, DAILY_CLAUDE_CALL_LIMIT - usage.count);
+      },
 
       resetBoard: () =>
         set((state) => {

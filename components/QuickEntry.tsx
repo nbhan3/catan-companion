@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ParsedTurnEvent } from "@/lib/claude";
-import { useCatanStore } from "@/lib/store";
+import { DAILY_CLAUDE_CALL_LIMIT, useCatanStore } from "@/lib/store";
 import { Resource, RESOURCES, TurnEventType } from "@/lib/types";
 
 const EVENT_TYPES: TurnEventType[] = ["roll", "build", "trade", "robber", "manual-note"];
@@ -12,6 +12,8 @@ export default function QuickEntry() {
   const applyDiceRoll = useCatanStore((s) => s.applyDiceRoll);
   const adjustResource = useCatanStore((s) => s.adjustResource);
   const logEvent = useCatanStore((s) => s.logEvent);
+  const tryRecordClaudeCall = useCatanStore((s) => s.tryRecordClaudeCall);
+  const callsRemaining = useCatanStore((s) => s.claudeCallsRemainingToday());
 
   const currentPlayer = game.players.find((p) => p.id === game.currentPlayerId) ?? null;
 
@@ -22,6 +24,10 @@ export default function QuickEntry() {
 
   async function handleParse() {
     if (!text.trim()) return;
+    if (!tryRecordClaudeCall()) {
+      setError(`Daily limit of ${DAILY_CLAUDE_CALL_LIMIT} Claude calls reached — try again tomorrow.`);
+      return;
+    }
     setLoading(true);
     setError(null);
     setDraft(null);
@@ -77,14 +83,17 @@ export default function QuickEntry() {
         rows={2}
         className="w-full resize-none rounded-lg border border-ink/20 bg-white/70 px-3 py-2 text-sm text-ink outline-none focus-visible:border-kiln"
       />
-      <button
-        type="button"
-        onClick={handleParse}
-        disabled={loading || !text.trim()}
-        className="self-start rounded-full bg-kiln px-4 py-1.5 font-data text-xs font-semibold text-parchment transition hover:bg-kiln/90 disabled:opacity-40"
-      >
-        {loading ? "Parsing…" : "Parse with Claude"}
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleParse}
+          disabled={loading || !text.trim() || callsRemaining <= 0}
+          className="self-start rounded-full bg-kiln px-4 py-1.5 font-data text-xs font-semibold text-parchment transition hover:bg-kiln/90 disabled:opacity-40"
+        >
+          {loading ? "Parsing…" : "Parse with Claude"}
+        </button>
+        <span className="font-data text-[10px] text-ink/40">{callsRemaining} left today</span>
+      </div>
 
       {error && <p className="font-data text-xs text-kiln">{error}</p>}
 
